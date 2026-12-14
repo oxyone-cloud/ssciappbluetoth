@@ -25,7 +25,9 @@ class SsciBluetoothApp extends StatelessWidget {
 }
 
 class BleScannerPage extends StatefulWidget {
-  const BleScannerPage({super.key});
+  const BleScannerPage({super.key, this.enableBle = true});
+
+  final bool enableBle;
 
   @override
   State<BleScannerPage> createState() => _BleScannerPageState();
@@ -48,21 +50,36 @@ class _BleScannerPageState extends State<BleScannerPage> {
   @override
   void initState() {
     super.initState();
-    _adapterSub = FlutterBluePlus.adapterState.listen((state) {
-      if (!mounted) return;
-      setState(() => _adapterState = state);
-      _addLog('État adaptateur : ${state.name}');
-    });
+    if (!widget.enableBle) return;
 
-    _scanningSub = FlutterBluePlus.isScanning.listen((scanning) {
-      if (!mounted) return;
-      setState(() => _isScanning = scanning);
-    });
+    try {
+      _adapterSub = FlutterBluePlus.adapterState.listen(
+        (state) {
+          if (!mounted) return;
+          setState(() => _adapterState = state);
+          _addLog('État adaptateur : ${state.name}');
+        },
+        onError: (Object e) => _addLog('Erreur adaptateur : $e'),
+      );
 
-    _scanResultsSub = FlutterBluePlus.scanResults.listen((results) {
-      if (!mounted) return;
-      setState(() => _results = results);
-    });
+      _scanningSub = FlutterBluePlus.isScanning.listen(
+        (scanning) {
+          if (!mounted) return;
+          setState(() => _isScanning = scanning);
+        },
+        onError: (Object e) => _addLog('Erreur état scan : $e'),
+      );
+
+      _scanResultsSub = FlutterBluePlus.scanResults.listen(
+        (results) {
+          if (!mounted) return;
+          setState(() => _results = results);
+        },
+        onError: (Object e) => _addLog('Erreur résultats scan : $e'),
+      );
+    } catch (e) {
+      _addLog('BLE non disponible sur cette plateforme : $e');
+    }
   }
 
   void _addLog(String message) {
@@ -94,6 +111,10 @@ class _BleScannerPageState extends State<BleScannerPage> {
   }
 
   Future<void> _startScan() async {
+    if (!widget.enableBle) {
+      _addLog('Mode test : BLE désactivé.');
+      return;
+    }
     if (_adapterState != BluetoothAdapterState.on) {
       _addLog('Bluetooth désactivé (${_adapterState.name})');
       return;
@@ -108,6 +129,7 @@ class _BleScannerPageState extends State<BleScannerPage> {
   }
 
   Future<void> _stopScan() async {
+    if (!widget.enableBle) return;
     try {
       await FlutterBluePlus.stopScan();
       _addLog('Scan arrêté.');
@@ -126,7 +148,10 @@ class _BleScannerPageState extends State<BleScannerPage> {
           ? device.platformName
           : device.remoteId.str;
       _addLog('Connexion à $name...');
-      await device.connect(license: License.nonprofit, timeout: const Duration(seconds: 12));
+      await device.connect(
+        license: License.nonprofit,
+        timeout: const Duration(seconds: 12),
+      );
       final services = await device.discoverServices();
       if (!mounted) return;
       setState(() {
@@ -351,5 +376,3 @@ class _BleScannerPageState extends State<BleScannerPage> {
     );
   }
 }
-
-
