@@ -30,7 +30,7 @@ jobs:
         run: flutter pub get
 
       - name: Build debug APK
-        run: flutter build apk --debug
+        run: flutter build apk --debug --no-daemon
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v7
