@@ -1,4 +1,4 @@
-package com.example.ssciappbluetoth
+﻿package cloud.oxyone.ssciappbluetoth
 
 import io.flutter.embedding.android.FlutterActivity
 
